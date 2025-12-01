@@ -1,0 +1,595 @@
+import React, { useState } from 'react';
+import { 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, 
+  LineChart, Line, PieChart, Pie, Cell, AreaChart, Area 
+} from 'recharts';
+import { 
+  TrendingUp, DollarSign, Cpu, Globe, Anchor, 
+  Zap, ArrowRight, BookOpen, Info, ShieldAlert, BarChart3,
+  ChevronDown, ChevronUp, MapPin, Lightbulb, X, AlertTriangle, CheckCircle, TrendingDown,
+  Play
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+// --- DATA FROM PDF ---
+
+const capexData = [
+  { name: 'Energia (S&P 500)', valor: 109, fill: '#3b82f6' },
+  { name: 'Hiperescaladores (Tech)', valor: 452, fill: '#ef4444' },
+];
+
+const currencyData = [
+  { name: 'Iene Japonês', retorno: 6.0 },
+  { name: 'Rúpia Indiana', retorno: 4.8 },
+  { name: 'Coroa Norueguesa', retorno: 4.5 },
+  { name: 'Yuan Chinês', retorno: 3.5 },
+  { name: 'Euro', retorno: -0.5 },
+  { name: 'Dólar EUA', retorno: -2.0 },
+];
+
+const concentrationData = [
+  { name: 'Top 10 Ações EUA', value: 35, color: '#ef4444' },
+  { name: 'Restante do Mercado', value: 65, color: '#334155' },
+];
+
+const ukValuationData = [
+  { name: 'EUA (P/L)', valor: 28 },
+  { name: 'Reino Unido (P/L)', valor: 14 },
+];
+
+// --- FOOTER STATS DATA WITH INSIGHTS ---
+
+const footerStats = [
+  { 
+    id: 'stat_capex',
+    label: 'Capex (Investimento) IA', 
+    value: '$452 Bi', 
+    sub: 'vs $109 Bi em Energia',
+    insight: 'Isso é 4x o gasto de todo o setor de energia dos EUA. Indica uma aposta histórica em infraestrutura física (Data Centers) para suportar a IA.'
+  },
+  { 
+    id: 'stat_sa',
+    label: 'Retorno África do Sul', 
+    value: '+42%', 
+    sub: 'em USD (Dólares) - 2025',
+    insight: 'Impulsionado quase inteiramente por commodities (Ouro e Platina). Mostra como recursos naturais podem descolar um país da crise global.'
+  },
+  { 
+    id: 'stat_uk',
+    label: 'Yield (Rendimento) UK', 
+    value: '4.5%', 
+    sub: 'Entre os mais altos do G7',
+    insight: 'Um "Yield" de 4.5% significa que, só de segurar a ação, você recebe esse valor em dinheiro anualmente. É um "aluguel" pago pelas empresas.'
+  },
+  { 
+    id: 'stat_conc',
+    label: 'Concentração Top 10', 
+    value: '35%', 
+    sub: 'vs 18% há 10 anos',
+    insight: 'Risco extremo. Se o setor de tecnologia cair, 1/3 do mercado cai junto. A diversificação (ter outras coisas na carteira) é a única defesa.'
+  },
+];
+
+// --- THEMES & TEXT CONTENT ---
+
+const themes = [
+  {
+    id: 'intro',
+    title: 'Navegando na Incerteza',
+    icon: <ShieldAlert className="w-6 h-6 text-yellow-400" />,
+    summary: 'A previsão é fútil; a preparação é essencial. Mercados reagem exageradamente a manchetes políticas.',
+    details: 'Imagine o mercado financeiro como um pêndulo emocional: ele oscila entre o otimismo exagerado e o pessimismo profundo. Em 2026, espera-se que notícias sobre impostos (tarifas) e conflitos globais façam esse pêndulo balançar com força. \n\nPara quem não é especialista, o instinto natural é "vender tudo" quando as notícias são ruins. O relatório alerta que esse é o maior erro possível (vender na baixa). A estratégia recomendada pelos profissionais é o "rebalanceamento disciplinado": vender um pouco do que subiu demais e comprar o que caiu, mantendo sua carteira equilibrada sem se deixar levar pelo pânico das manchetes.',
+    didacticNote: '💡 **Volatilidade:** É a intensidade do "sobe e desce" dos preços. Alta volatilidade significa oscilações rápidas e bruscas. \n⚖️ **Rebalanceamento:** É a técnica de ajustar sua carteira periodicamente para voltar às porcentagens originais, forçando você a "vender na alta" e "comprar na baixa" automaticamente.',
+    color: 'from-yellow-900/50 to-slate-900',
+    chartType: 'none' 
+  },
+  {
+    id: 'ai',
+    title: 'A Corrida da IA',
+    icon: <Cpu className="w-6 h-6 text-red-500" />,
+    summary: 'O maior boom de infraestrutura que você nunca viu. Gastos com Data Centers superam o setor de energia.',
+    details: 'Estamos vivendo uma "corrida do ouro" digital. As grandes empresas de tecnologia (como Microsoft, Google e Meta) estão investindo quantias astronômicas para construir a infraestrutura da Inteligência Artificial. \n\nPara se ter uma ideia da escala: em 2026, essas empresas gastarão 4 vezes mais em construção de Data Centers ($452 bilhões - valor conhecido como Capex ou Despesas de Capital) do que toda a indústria de petróleo e gás dos EUA gastará em exploração ($109 bilhões). Isso cria oportunidades, mas também riscos: o preço dessas ações já está muito alto (Price/Sales - Preço sobre Vendas), similar à "Bolha da Internet" nos anos 2000.',
+    didacticNote: '🏗️ **Capex (Despesas de Capital):** Dinheiro que a empresa gasta para adquirir bens físicos, como servidores e prédios. \n📈 **Price/Sales (Preço/Vendas):** Um indicador que compara o preço da ação com o quanto a empresa vende. Se estiver muito alto, pode indicar uma "bolha" (preço exagerado).',
+    color: 'from-red-900/50 to-slate-900',
+    chartType: 'capex'
+  },
+  {
+    id: 'dollar',
+    title: 'A Queda do Dólar',
+    icon: <DollarSign className="w-6 h-6 text-green-500" />,
+    summary: 'O dólar cai, mas ainda não está "barato". Oportunidades surgem em moedas estrangeiras.',
+    details: 'Por muitos anos, o Dólar Americano (USD) foi o rei absoluto. Agora, ele está perdendo força. Isso acontece porque os EUA estão gastando mais do que arrecadam e os juros por lá devem cair. \n\nPara o investidor, isso significa que deixar todo o dinheiro em Dólar pode não ser a melhor opção. Moedas de outros países, como o Iene Japonês ou a Rúpia Indiana, têm potencial de valorizar mais. É o momento de diversificar internacionalmente, não apostando apenas na moeda americana.',
+    didacticNote: '💸 **Déficit Fiscal:** Quando um governo gasta mais dinheiro do que arrecada com impostos, criando dívida. \n📉 **Taxa de Câmbio:** O preço de uma moeda em relação à outra. Juros mais baixos em um país geralmente tornam sua moeda menos atrativa para investidores, fazendo seu valor cair.',
+    color: 'from-green-900/50 to-slate-900',
+    chartType: 'currency'
+  },
+  {
+    id: 'concentration',
+    title: 'Além dos "Sete Magníficos"',
+    icon: <BarChart3 className="w-6 h-6 text-purple-500" />,
+    summary: 'Risco de concentração extremo nos EUA. Valor a ser desbloqueado em Small Caps e Europa.',
+    details: 'Você já ouviu a expressão "não coloque todos os ovos na mesma cesta"? O mercado de ações dos EUA ignorou esse conselho. Hoje, apenas 10 empresas gigantes (como Apple, NVIDIA, Amazon - chamadas de "Large Caps") representam 35% de todo o valor do mercado americano. \n\nIsso é perigoso: se uma delas falhar, o impacto é enorme. A oportunidade inteligente agora está em olhar para onde ninguém está olhando: empresas menores ("Small Caps" - Pequena Capitalização) e mercados europeus, que estão mais baratos e menos concentrados.',
+    didacticNote: '🏢 **Market Cap (Capitalização de Mercado):** É o valor total da empresa na bolsa (Preço da Ação × Número de Ações). \n🤏 **Small Caps:** Empresas de "pequena" capitalização. Costumam ser mais arriscadas, mas têm maior potencial de crescimento que as gigantes (Large Caps).',
+    color: 'from-purple-900/50 to-slate-900',
+    chartType: 'concentration'
+  },
+  {
+    id: 'uk',
+    title: 'Reino Unido: Joia Esquecida',
+    icon: <Anchor className="w-6 h-6 text-blue-500" />,
+    summary: 'Apesar do Brexit e pessimismo, ações do Reino Unido estão descontadas e pagam altos dividendos.',
+    details: 'O Reino Unido está "em promoção". Devido a problemas políticos recentes (como o Brexit - saída da União Europeia), muitos investidores fugiram de lá, fazendo os preços das ações caírem. \n\nHoje, comprar uma ação inglesa custa, em média, metade do preço de uma ação americana (baseado no P/L - Preço sobre Lucro). Além disso, elas pagam ótimos dividendos (Yield - rendimento distribuído aos acionistas). É uma oportunidade de comprar ativos sólidos de empresas globais por um preço de "liquidação".',
+    didacticNote: '📊 **P/L (Preço sobre Lucro):** Indica quantos anos levaria para o lucro da empresa pagar o preço da ação. Quanto menor, mais "barata" a ação parece. \n💰 **Dividend Yield:** A porcentagem do preço da ação que volta para você em dinheiro anualmente (dividendos).',
+    color: 'from-blue-900/50 to-slate-900',
+    chartType: 'uk'
+  },
+  {
+    id: 'emerging',
+    title: 'Emergentes & África do Sul',
+    icon: <Globe className="w-6 h-6 text-orange-500" />,
+    summary: 'África do Sul como "joia escondida" com commodities. China foca em consolidação (Anti-Involução).',
+    details: 'Mercados Emergentes são países em desenvolvimento com alto potencial de crescimento. Enquanto todos olham para a China e Índia, a África do Sul tem sido uma surpresa positiva, valorizando 42% em 2025 graças à alta do Ouro e da Platina. \n\nNa China, o governo está combatendo a "guerra de preços" predatória entre empresas (chamada de Anti-Involução), o que deve beneficiar as empresas líderes e mais fortes, especialmente no setor de Carros Elétricos.',
+    didacticNote: '⛏️ **Commodities:** Matérias-primas básicas como ouro, petróleo e minério de ferro. \n🌏 **Mercados Emergentes:** Países em desenvolvimento (como Brasil, China, África do Sul). Oferecem maior potencial de lucro, mas trazem mais riscos políticos e econômicos.',
+    color: 'from-orange-900/50 to-slate-900',
+    chartType: 'none' 
+  }
+];
+
+// --- COMPONENTS ---
+
+const Card = ({ children, className, onClick }: { children: React.ReactNode, className?: string, onClick?: () => void }) => (
+  <motion.div 
+    layout
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    className={`bg-slate-800/50 backdrop-blur-md border border-slate-700 rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow cursor-pointer ${className}`}
+    onClick={onClick}
+  >
+    {children}
+  </motion.div>
+);
+
+const ChartCapex = () => (
+  <ResponsiveContainer width="100%" height={250}>
+    <BarChart data={capexData} layout="vertical" margin={{ left: 40, right: 40 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke="#475569" horizontal={false} />
+      <XAxis type="number" stroke="#94a3b8" tickFormatter={(val) => `$${val}B`} />
+      <YAxis dataKey="name" type="category" stroke="#f8fafc" width={100} style={{fontSize: '11px'}} />
+      <Tooltip 
+        contentStyle={{ backgroundColor: '#1e293b', borderColor: '#475569', color: '#f8fafc' }} 
+        formatter={(value) => [`$${value} Bilhões`, 'Capex (Investimento 2026)']}
+      />
+      <Bar dataKey="valor" radius={[0, 4, 4, 0]}>
+        {capexData.map((entry, index) => (
+          <Cell key={`cell-${index}`} fill={entry.fill} />
+        ))}
+      </Bar>
+    </BarChart>
+  </ResponsiveContainer>
+);
+
+const ChartCurrency = () => (
+  <ResponsiveContainer width="100%" height={250}>
+    <BarChart data={currencyData} margin={{ top: 20 }}>
+      <CartesianGrid strokeDasharray="3 3" stroke="#475569" vertical={false} />
+      <XAxis dataKey="name" stroke="#94a3b8" style={{fontSize: '10px'}} interval={0} />
+      <YAxis stroke="#94a3b8" unit="%" />
+      <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#475569' }} />
+      <Bar dataKey="retorno" fill="#10b981" radius={[4, 4, 0, 0]} name="Retorno vs USD (Dólar)" />
+    </BarChart>
+  </ResponsiveContainer>
+);
+
+const ChartConcentration = () => (
+  <div className="flex items-center justify-center h-full relative">
+    <ResponsiveContainer width="100%" height={250}>
+      <PieChart>
+        <Pie
+          data={concentrationData}
+          cx="50%"
+          cy="50%"
+          innerRadius={60}
+          outerRadius={80}
+          paddingAngle={5}
+          dataKey="value"
+        >
+          {concentrationData.map((entry, index) => (
+            <Cell key={`cell-${index}`} fill={entry.color} />
+          ))}
+        </Pie>
+        <Tooltip contentStyle={{ backgroundColor: '#1e293b', borderColor: '#475569' }} />
+        <Legend verticalAlign="bottom" height={36} iconType="circle" />
+      </PieChart>
+    </ResponsiveContainer>
+    <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-[20px] text-center pointer-events-none">
+      <span className="text-3xl font-bold text-white">35%</span>
+      <p className="text-xs text-slate-400">Top 10 Ações</p>
+    </div>
+  </div>
+);
+
+const ChartUK = () => (
+  <div className="flex flex-col items-center justify-center h-full">
+    <div className="flex gap-8 items-end h-48 w-full justify-center px-8">
+      {ukValuationData.map((d, i) => (
+        <div key={i} className="flex flex-col items-center gap-2 w-1/3">
+          <motion.div 
+            initial={{ height: 0 }}
+            animate={{ height: `${(d.valor / 30) * 100}%` }}
+            transition={{ duration: 1 }}
+            className={`w-full rounded-t-lg ${i === 0 ? 'bg-slate-600' : 'bg-blue-500'}`}
+          />
+          <span className="text-white font-bold">{d.valor}x</span>
+          <span className="text-slate-400 text-xs text-center">{d.name}</span>
+          {/* Tooltip text for context */}
+          <span className="text-[10px] text-slate-500 text-center">{i === 0 ? '(Mais caro)' : '(Mais barato)'}</span>
+        </div>
+      ))}
+    </div>
+    <p className="text-xs text-slate-400 mt-4 text-center">
+      O Reino Unido negocia a um múltiplo de P/L (Preço/Lucro) muito menor.
+    </p>
+  </div>
+);
+
+// --- INVESTMENT SIMULATOR COMPONENT ---
+
+const InvestmentSimulator = () => {
+  const [step, setStep] = useState('intro'); // intro, decision, result
+  const [choice, setChoice] = useState<string | null>(null);
+
+  const resetSim = () => {
+    setStep('intro');
+    setChoice(null);
+  };
+
+  const handleChoice = (selectedChoice: string) => {
+    setChoice(selectedChoice);
+    setStep('result');
+  };
+
+  const choices = [
+    {
+      id: 'panic',
+      title: 'Reagir: Vender e Proteger',
+      description: 'Vender ações agora para evitar mais perdas e guardar o dinheiro no caixa.',
+      icon: <TrendingDown className="w-5 h-5 text-red-400" />,
+      resultTitle: 'Resultado: Proteção Ilusória',
+      resultText: 'Você evitou a queda imediata de 5%, mas o mercado se recuperou 20% nos meses seguintes enquanto você estava fora. Ao tentar cronometrar o mercado ("Market Timing"), você perdeu o maior ciclo de alta. \n\n🔴 **Retorno Final: -5%**',
+      resultColor: 'bg-red-500/10 border-red-500/30 text-red-200'
+    },
+    {
+      id: 'steady',
+      title: 'Manter: Rebalancear',
+      description: 'Não vender. Usar o dinheiro novo para comprar o que caiu e manter as proporções.',
+      icon: <Anchor className="w-5 h-5 text-blue-400" />,
+      resultTitle: 'Resultado: Disciplina Vence',
+      resultText: 'Você sofreu com a volatilidade inicial, mas ao comprar ações "baratas" durante a queda, sua carteira se recuperou mais rápido. O rebalanceamento forçou você a comprar na baixa automaticamente. \n\n🔵 **Retorno Final: +8%**',
+      resultColor: 'bg-blue-500/10 border-blue-500/30 text-blue-200'
+    },
+    {
+      id: 'bold',
+      title: 'Ousar: Diversificar Agora',
+      description: 'Aproveitar o pânico nos EUA para comprar ativos baratos no Reino Unido e Emergentes.',
+      icon: <Zap className="w-5 h-5 text-yellow-400" />,
+      resultTitle: 'Resultado: Visão de Longo Prazo',
+      resultText: 'Uma escolha corajosa. Enquanto todos vendiam EUA, você comprou ativos descontados (UK/África do Sul) que pagam altos dividendos. A diversificação protegeu seu capital e gerou renda extra. \n\n🟢 **Retorno Final: +12%**',
+      resultColor: 'bg-green-500/10 border-green-500/30 text-green-200'
+    }
+  ];
+
+  const selectedResult = choices.find(c => c.id === choice);
+
+  return (
+    <div className="w-full max-w-4xl mx-auto my-16 p-1">
+      <div className="flex items-center gap-2 mb-6">
+        <div className="p-2 bg-purple-500/20 rounded-lg">
+          <Play className="w-5 h-5 text-purple-400" />
+        </div>
+        <h3 className="text-xl font-bold text-white">Simulador de Decisões: O Dilema do Investidor</h3>
+      </div>
+
+      <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-2xl relative overflow-hidden">
+        {/* Decorative Background */}
+        <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+
+        <AnimatePresence mode="wait">
+          {step === 'intro' && (
+            <motion.div 
+              key="intro"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 20 }}
+              className="space-y-6"
+            >
+              <div className="bg-red-500/10 border border-red-500/20 p-4 rounded-xl flex gap-4 items-start">
+                <AlertTriangle className="w-6 h-6 text-red-500 flex-shrink-0 mt-1" />
+                <div>
+                  <h4 className="text-red-400 font-bold uppercase tracking-wide text-sm mb-1">Notícia Urgente: 2026</h4>
+                  <p className="text-white font-medium text-lg leading-snug">
+                    "Novas tarifas comerciais globais são anunciadas. O mercado (S&P 500) cai 5% em um único dia devido ao pânico."
+                  </p>
+                </div>
+              </div>
+              
+              <p className="text-slate-300 text-base leading-relaxed">
+                Sua carteira está no vermelho hoje. O sentimento geral é de medo. O que você faz com seus investimentos?
+              </p>
+
+              <div className="grid md:grid-cols-3 gap-4 mt-6">
+                {choices.map((c) => (
+                  <button 
+                    key={c.id}
+                    onClick={() => handleChoice(c.id)}
+                    className="bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-slate-500 p-4 rounded-xl text-left transition-all group flex flex-col h-full"
+                  >
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="p-2 bg-slate-950 rounded-lg group-hover:scale-110 transition-transform">
+                        {c.icon}
+                      </div>
+                      <span className="font-bold text-white text-sm">{c.title}</span>
+                    </div>
+                    <p className="text-slate-400 text-xs leading-relaxed">{c.description}</p>
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          )}
+
+          {step === 'result' && selectedResult && (
+            <motion.div 
+              key="result"
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="text-center py-4"
+            >
+              <div className={`inline-block p-4 rounded-full mb-6 ${selectedResult.id === 'panic' ? 'bg-red-500/20' : 'bg-green-500/20'}`}>
+                {selectedResult.id === 'panic' ? <TrendingDown className="w-8 h-8 text-red-400" /> : <CheckCircle className="w-8 h-8 text-green-400" />}
+              </div>
+              
+              <h4 className="text-2xl font-bold text-white mb-4">{selectedResult.resultTitle}</h4>
+              
+              <div className={`text-left p-6 rounded-xl border ${selectedResult.resultColor} mb-8 max-w-2xl mx-auto`}>
+                <p className="whitespace-pre-line leading-relaxed">
+                  {selectedResult.resultText}
+                </p>
+              </div>
+
+              <button 
+                onClick={resetSim}
+                className="text-slate-400 hover:text-white text-sm font-medium underline underline-offset-4 transition-colors"
+              >
+                Tentar outra escolha
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+};
+
+// --- MAIN APP COMPONENT ---
+
+export default function GlobalOutlookInfographic() {
+  const [activeTheme, setActiveTheme] = useState<string | null>(null);
+  const [activeStat, setActiveStat] = useState<string | null>(null);
+
+  const toggleTheme = (id: string) => {
+    setActiveTheme(activeTheme === id ? null : id);
+  };
+  
+  const toggleStat = (id: string) => {
+    setActiveStat(activeStat === id ? null : id);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-red-500/30">
+      
+      {/* Header */}
+      <header className="fixed top-0 w-full z-50 bg-slate-950/80 backdrop-blur-md border-b border-slate-800">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
+            <h1 className="text-xl font-bold tracking-tight text-white">
+              Perspectivas Globais <span className="text-red-500">2026</span>
+            </h1>
+          </div>
+          <div className="text-xs font-medium text-slate-500 uppercase tracking-widest hidden sm:block">
+            Morningstar Report Insights
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section */}
+      <main className="pt-24 pb-12 px-4 max-w-6xl mx-auto">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-16 space-y-6"
+        >
+          <span className="inline-block py-1 px-3 rounded-full bg-red-500/10 text-red-400 text-sm font-semibold border border-red-500/20">
+            Guia Visual Interativo
+          </span>
+          <h2 className="text-4xl md:text-6xl font-extrabold text-white leading-tight">
+            Preparação vence <br className="hidden md:block" />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-orange-400">
+              a previsão.
+            </span>
+          </h2>
+          <p className="text-lg text-slate-400 max-w-2xl mx-auto leading-relaxed">
+            Bem-vindo ao seu guia sobre o futuro dos investimentos. 
+            Transformamos o complexo relatório da Morningstar em insights claros e visuais.
+            <br/><span className="text-slate-500 text-sm mt-2 block">(Clique nos cartões abaixo para explorar cada tema)</span>
+          </p>
+        </motion.div>
+
+        {/* Bento Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          
+          {themes.map((theme) => (
+            <Card 
+              key={theme.id} 
+              className={`col-span-1 ${activeTheme === theme.id ? 'md:col-span-2 lg:col-span-2 row-span-2' : ''} bg-gradient-to-br ${theme.color} relative group`}
+              onClick={() => toggleTheme(theme.id)}
+            >
+              <div className="p-6 h-full flex flex-col">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="p-2 bg-white/10 rounded-lg backdrop-blur-sm">
+                    {theme.icon}
+                  </div>
+                  <motion.div 
+                    animate={{ rotate: activeTheme === theme.id ? 180 : 0 }}
+                    className="text-white/50 group-hover:text-white transition-colors"
+                  >
+                    <ChevronDown />
+                  </motion.div>
+                </div>
+                
+                <h3 className="text-xl font-bold text-white mb-2">{theme.title}</h3>
+                <p className="text-slate-200 text-sm leading-relaxed mb-4">
+                  {theme.summary}
+                </p>
+
+                {/* Expanded Content */}
+                <AnimatePresence>
+                  {activeTheme === theme.id && (
+                    <motion.div 
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="mt-4 pt-4 border-t border-white/10"
+                    >
+                      {/* CONDITIONAL LAYOUT: If chartType is 'none', use single column text, else use 2 columns */}
+                      <div className={`grid ${theme.chartType === 'none' ? 'grid-cols-1' : 'md:grid-cols-2'} gap-8 items-start`}>
+                        
+                        {/* Text Column */}
+                        <div className="space-y-4">
+                          <h4 className="text-sm uppercase tracking-widest text-white/70 font-bold flex items-center gap-2">
+                            <Info className="w-4 h-4" /> Entenda o Cenário
+                          </h4>
+                          <p className="text-slate-200 text-base leading-7 whitespace-pre-line">
+                            {theme.details}
+                          </p>
+
+                          {/* INSIGHTS SECTION */}
+                          <div className="bg-yellow-500/10 border border-yellow-500/20 p-4 rounded-lg">
+                             <h5 className="text-yellow-400 text-xs font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
+                               <Lightbulb className="w-3 h-3" /> Insights
+                             </h5>
+                             <p className="text-slate-300 text-xs leading-relaxed whitespace-pre-line">
+                               {theme.didacticNote}
+                             </p>
+                          </div>
+
+                          <div className="bg-black/20 p-3 rounded-lg text-xs text-slate-400/60">
+                            <strong>Fonte:</strong> Morningstar Global Outlook 2026.
+                          </div>
+                        </div>
+                        
+                        {/* Chart Column - Only rendered if chartType is NOT 'none' */}
+                        {theme.chartType !== 'none' && (
+                          <div className="bg-slate-900/50 rounded-xl p-4 border border-white/5 min-h-[200px] flex items-center justify-center">
+                            {theme.chartType === 'capex' && <ChartCapex />}
+                            {theme.chartType === 'currency' && <ChartCurrency />}
+                            {theme.chartType === 'concentration' && <ChartConcentration />}
+                            {theme.chartType === 'uk' && <ChartUK />}
+                          </div>
+                        )}
+                        
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {activeTheme !== theme.id && (
+                   <div className="mt-auto pt-4 flex items-center text-xs font-bold uppercase tracking-wider text-white/60 group-hover:text-white transition-colors">
+                     Ver Detalhes <ArrowRight className="w-4 h-4 ml-2" />
+                   </div>
+                )}
+              </div>
+            </Card>
+          ))}
+          
+        </div>
+
+        {/* --- INVESTMENT SIMULATOR BLOCK --- */}
+        <InvestmentSimulator />
+
+        {/* Footer Stats / Key Takeaways - NOW INTERACTIVE */}
+        <h3 className="mt-8 mb-4 text-white font-bold text-lg flex items-center gap-2">
+          <BarChart3 className="w-5 h-5 text-red-500" />
+          Indicadores Chave
+          <span className="text-xs font-normal text-slate-500 ml-2">(Clique nos cartões para ver os insights)</span>
+        </h3>
+        
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {footerStats.map((stat, idx) => (
+            <motion.div 
+              key={stat.id}
+              layout
+              onClick={() => toggleStat(stat.id)}
+              className={`bg-slate-900 border ${activeStat === stat.id ? 'border-red-500/50 bg-slate-800' : 'border-slate-800'} p-6 rounded-xl text-center cursor-pointer hover:border-red-500/30 transition-colors group relative overflow-hidden`}
+            >
+               <AnimatePresence mode="wait">
+                 {activeStat === stat.id ? (
+                    <motion.div
+                      key="insight"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="text-left"
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-yellow-400 text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
+                          <Lightbulb className="w-3 h-3" /> Insight
+                        </span>
+                        <X className="w-4 h-4 text-slate-500 hover:text-white" />
+                      </div>
+                      <p className="text-slate-300 text-xs leading-relaxed">
+                        {stat.insight}
+                      </p>
+                    </motion.div>
+                 ) : (
+                   <motion.div
+                     key="content"
+                     initial={{ opacity: 0, scale: 0.9 }}
+                     animate={{ opacity: 1, scale: 1 }}
+                     exit={{ opacity: 0, scale: 0.9 }}
+                   >
+                      <div className="text-slate-500 text-xs uppercase tracking-wider mb-2 group-hover:text-red-400 transition-colors">
+                        {stat.label}
+                      </div>
+                      <div className="text-3xl font-bold text-white mb-1">{stat.value}</div>
+                      <div className="text-slate-600 text-xs">{stat.sub}</div>
+                      
+                      <div className="mt-3 flex justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                         <ChevronDown className="w-4 h-4 text-slate-600 animate-bounce" />
+                      </div>
+                   </motion.div>
+                 )}
+               </AnimatePresence>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Disclaimer */}
+        <footer className="mt-20 border-t border-slate-800 pt-8 text-slate-500 text-xs leading-relaxed text-center pb-8">
+          <p className="mb-4">
+            Este infográfico é uma representação visual interativa baseada no relatório <em>"Relatório de Perspectivas Globais para 2026"</em> da Morningstar.
+            As informações, dados e opiniões apresentadas não constituem aconselhamento de investimento.
+          </p>
+          <div className="flex justify-center gap-4 mb-4">
+            <span className="flex items-center gap-1"><MapPin className="w-3 h-3" /> Chicago, IL</span>
+            <span className="flex items-center gap-1"><Globe className="w-3 h-3" /> Global Report</span>
+            <span className="flex items-center gap-1"><Lightbulb className="w-3 h-3" /> Behavioral Insights</span>
+          </div>
+          <p className="mt-4 text-slate-600">
+            © 2026 Morningstar. Todos os direitos reservados.<br/>
+            Elaborado por: <span className="text-slate-400 font-medium">Antonio Balduino Neto</span> - Especialista em Foresight Estratégico e Design de Futuros
+          </p>
+        </footer>
+      </main>
+    </div>
+  );
+}
